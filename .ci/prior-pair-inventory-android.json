@@ -1,9 +1,9 @@
 [
   {
     "pair": "apertium-arg-cat",
-    "sha256": "cd008deb0b55b26935232452e94d11b1f6a9062e627acb5966383007d928af31",
-    "bytes": 4030843,
-    "version": "0.3.0+g88~9ffd7541-51~sid1"
+    "sha256": "6eb0c848df8979b26f9b0cfc400606b85b9abd61c154f1c34e20caeb486af7e2",
+    "bytes": 4160533,
+    "version": "0.3.0+g96~96c5fe3e-1~sid1"
   },
   {
     "pair": "apertium-bel-rus",
@@ -13,21 +13,21 @@
   },
   {
     "pair": "apertium-cat-glg",
-    "sha256": "60daa21a7193b6e3f427b8d2e79aebfb10c0f3d2285add9943c4ac6cc301746d",
-    "bytes": 3882071,
-    "version": "0.2.0+g33~7159b373-111~sid1"
+    "sha256": "5018905e6e82f799a4c23562e47aac8b47c7b24840b1a60ea21f0543b913b5a9",
+    "bytes": 3764798,
+    "version": "0.2.0+g33~7159b373-113~sid1"
   },
   {
     "pair": "apertium-cat-ita",
-    "sha256": "d62b64ef312515150d9935f8bcbcc8917e462f0968245610deff4ee2afdd098e",
-    "bytes": 5803374,
-    "version": "1.1.0+g698~3aa27268-111~sid1"
+    "sha256": "abef04c83cfd75e0a8de7208c3f17c9eabbdedbd2d8f218ef16eb53ac3a92dfd",
+    "bytes": 5678656,
+    "version": "1.1.0+g698~3aa27268-112~sid1"
   },
   {
     "pair": "apertium-cat-srd",
-    "sha256": "813ae44ee6cc83ef4d979c76dd6c37d83de68cff175a0e0a84eb890fecdf0806",
-    "bytes": 4994872,
-    "version": "1.2.0+g613~e2cf0f10-111~sid1"
+    "sha256": "3566c5b2f60ce5bd9a870d94690d8a96e02e97753c79a7bde0a30aa8d402364d",
+    "bytes": 4870567,
+    "version": "1.2.0+g613~e2cf0f10-113~sid1"
   },
   {
     "pair": "apertium-dan-nor",
@@ -37,9 +37,9 @@
   },
   {
     "pair": "apertium-eng-cat",
-    "sha256": "8b2f9d113438f7af6aab708a3e972194b67abe13fba8370256403587d3abd8d9",
-    "bytes": 7333989,
-    "version": "1.0.1+g1071~eb96945a-1~sid1"
+    "sha256": "f8c2d130e04bb20cf2dd8be460f5870bce1b75b74cfe2ad4f0bc239efa167ae0",
+    "bytes": 7204383,
+    "version": "1.0.1+g1071~eb96945a-2~sid1"
   },
   {
     "pair": "apertium-eng-spa",
@@ -49,9 +49,9 @@
   },
   {
     "pair": "apertium-fra-cat",
-    "sha256": "84a60c6fed157c92ee6a6ab18fcef03458df6037ca718caa8d1cd5acac6eef2f",
-    "bytes": 7625305,
-    "version": "1.10.0+g1069~b0a2f930-117~sid1"
+    "sha256": "06e6d430d1d8c020d3932b2108ab9b9008b993c42ac1860266a038e1e8057bc4",
+    "bytes": 7493921,
+    "version": "1.10.0+g1069~b0a2f930-119~sid1"
   },
   {
     "pair": "apertium-hbs-eng",
@@ -73,9 +73,9 @@
   },
   {
     "pair": "apertium-nno-nob",
-    "sha256": "d45c27e1cbb0b3853fef31f44177c1c75f5d7163a93ffdc6c3367cf044c3463d",
-    "bytes": 16433896,
-    "version": "1.6.0+g9200~fac4fc6f-1~sid1"
+    "sha256": "68a37e9025847128569c824a0d4fb4a369dfa976a125e824cde3e0dbbf5dd839",
+    "bytes": 16441165,
+    "version": "1.6.0+g9223~112a4946-1~sid1"
   },
   {
     "pair": "apertium-oci-cat",
@@ -91,15 +91,15 @@
   },
   {
     "pair": "apertium-por-cat",
-    "sha256": "0993af6443493045f9095edacde4c6a2870160ed103042d4927352c6f35a8005",
-    "bytes": 7744790,
-    "version": "0.10.1+g286~9945b6aa-101~sid1"
+    "sha256": "6be7a6d1bc59700708047bf2dcc58fdee3bd72968a5b086f0906c18741fb8443",
+    "bytes": 7593082,
+    "version": "0.10.1+g286~9945b6aa-103~sid1"
   },
   {
     "pair": "apertium-ron-cat",
-    "sha256": "df6808d26930f4621205230c164d1ec2394d7aa10677a36a3356566e229b8421",
-    "bytes": 4434482,
-    "version": "1.0.0+g269~00b89790-11~sid1"
+    "sha256": "c05576f8883684b8a04ad3b998dc7b9749a934d975522cd1342e1a322cb21e01",
+    "bytes": 4312625,
+    "version": "1.0.0+g269~00b89790-13~sid1"
   },
   {
     "pair": "apertium-rus-ukr",
@@ -109,15 +109,15 @@
   },
   {
     "pair": "apertium-sme-nob",
-    "sha256": "3831f11ee57d312db6b8a2c148f33866fd12ea254cfb9972f394367cd3296cd2",
-    "bytes": 27840649,
-    "version": "0.6.1+g4081~79827a4b-128~sid1"
+    "sha256": "6b9f1c69a1e5c162165d560b28b0d3a22e5f0bae3cbbd897347389a8934d6104",
+    "bytes": 27838910,
+    "version": "0.6.1+g4081~79827a4b-151~sid1"
   },
   {
     "pair": "apertium-spa-arg",
-    "sha256": "bc067c5f0a5270e6d30aa219391df0f3a3954daac07a24625ec272283756e4e4",
-    "bytes": 2842454,
-    "version": "0.6.0+g418~d0ac7d37-89~sid1"
+    "sha256": "ce8a5a12732b561bfdda8174896d50a904d65e6b72397f1ecffcf123d410e4d6",
+    "bytes": 3224077,
+    "version": "0.6.0+g426~6fd2b0ad-1~sid1"
   },
   {
     "pair": "apertium-spa-ast",
@@ -127,21 +127,21 @@
   },
   {
     "pair": "apertium-spa-cat",
-    "sha256": "54fe7aa09c2933fa6d7d4800726c8f260e15769df45ca6d9e91c08d19c325356",
-    "bytes": 9110725,
-    "version": "2.2.0+g2408~7635fe70-7~sid1"
+    "sha256": "a3b8d582f1f1d39678198e8f40be3503368f2d6f02e6fb3206a517f933db864b",
+    "bytes": 8762782,
+    "version": "2.2.0+g2408~7635fe70-8~sid1"
   },
   {
     "pair": "apertium-spa-glg",
-    "sha256": "ca56c36157fdb6968ce53045a618e20be983a0f10b8d199a1cbc87c2728fe86e",
-    "bytes": 4653849,
-    "version": "2.1.0+g6~5ad9019e-88~sid1"
+    "sha256": "5dea59114789df8b0685c97affdb3a77d5727fd29e209ac3fb2ec626e00f41b9",
+    "bytes": 4532916,
+    "version": "2.1.0+g6~5ad9019e-90~sid1"
   },
   {
     "pair": "apertium-spa-ita",
-    "sha256": "568d0e24abaeb297f535f7b4551fb88deb42b513ec5a6a12337def7d2bfa8fd2",
-    "bytes": 2780479,
-    "version": "0.2.1+g543~3df5cbc3-47~sid1"
+    "sha256": "80f5fcabf62d683da60843daf88ca0c4bf713a586fbe0013850c4bf3cbcaca58",
+    "bytes": 2662320,
+    "version": "0.2.1+g543~3df5cbc3-48~sid1"
   },
   {
     "pair": "apertium-srd-ita",
