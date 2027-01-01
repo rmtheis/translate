@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.util.Log;
 
+import com.google.android.play.core.assetpacks.AssetPackException;
 import com.google.android.play.core.assetpacks.AssetPackLocation;
 import com.google.android.play.core.assetpacks.AssetPackManager;
 import com.google.android.play.core.assetpacks.AssetPackManagerFactory;
@@ -112,7 +113,16 @@ public class PairDownloadManager {
     synchronized (listenersByPack) {
       listenersByPack.put(packName, l);
     }
-    apm.fetch(Collections.singletonList(packName));
+    // stateListener hears nothing about a request that Play turns down, such as on a device
+    // without Google Play.
+    apm.fetch(Collections.singletonList(packName)).addOnFailureListener(e -> {
+      synchronized (listenersByPack) {
+        if (listenersByPack.get(packName) != l) return; // stateListener has reported it already.
+        listenersByPack.remove(packName);
+      }
+      Log.w(TAG, "fetch failed for " + packName, e);
+      l.onFailed(e instanceof AssetPackException ? ((AssetPackException) e).getErrorCode() : -1);
+    });
   }
 
   public long totalEnabledBytes() {
