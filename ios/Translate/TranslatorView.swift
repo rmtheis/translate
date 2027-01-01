@@ -187,8 +187,7 @@ struct TranslatorView: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(focused ? Theme.accent : Theme.outline,
                             lineWidth: focused ? 2 : 1)
-                sourceAwareEditor(text: text, isSource: isSource)
-                    .disabled(readOnly)
+                textBox(text: text, isSource: isSource)
                     .scrollContentBackground(.hidden)
                     .padding(.horizontal, 10)
                     .padding(.top, 8)
@@ -215,15 +214,21 @@ struct TranslatorView: View {
         }
     }
 
-    /// TextEditor that attaches `$inputFocused` only for the source
-    /// (editable) field. The target field skips focus tracking so its
-    /// read-only state doesn't fight with keyboard-dismissal logic.
+    /// An editor for the source. The translation is selectable text in a
+    /// scroll view, inset like an editor: a disabled editor can't be typed
+    /// in, but it doesn't scroll either.
     @ViewBuilder
-    private func sourceAwareEditor(text: Binding<String>, isSource: Bool) -> some View {
+    private func textBox(text: Binding<String>, isSource: Bool) -> some View {
         if isSource {
             TextEditor(text: text).focused($inputFocused)
         } else {
-            TextEditor(text: text)
+            ScrollView {
+                Text(text.wrappedValue)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 8)
+            }
         }
     }
 

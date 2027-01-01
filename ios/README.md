@@ -857,6 +857,10 @@ Pull these verbatim, minimal adaptation:
 
 ## Release log
 
+- **Unreleased** (2027-01-01, from the bug scan of all apps): a long
+  translation scrolls. It is selectable text in a `ScrollView` now; the
+  disabled `TextEditor` before it did not scroll. Swapping the languages
+  before there is a translation leaves the typed text alone.
 - **1.0.8** (build 202611011757; submitted to App Review 2026-11-01,
   AFTER_APPROVAL, stock notes; READY_FOR_SALE by 2026-11-02): the first release with the 18 new
   localizations, each with its own listing text, stock What's New, 8 iPhone

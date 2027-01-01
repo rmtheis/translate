@@ -298,6 +298,14 @@ connected" 1 s after launch). The price and a real purchase are unverified until
 
 ## Release log
 
+- **Unreleased** (2027-01-01, from the bug scan of all apps):
+  - While translating, the result box says "Translating…" in the app's language instead of
+    "Preparing...", and a failure shows `translation_error` (new in all 53 string files, the
+    iPhone app's translations of "Translation error") instead of a raw Java error.
+  - Swapping the languages before there is a translation leaves the typed text alone.
+  - A pair download that Play turns down at once (no Google Play, for one) closes its box
+    and shows `download_failed`. `AssetPackManager.fetch` reports that only to its own
+    task, which nobody listened to, so the box stayed open.
 - **1.0.14** (2026110112; published 2026-11-01 to production at 5% staged by
   release-android.yml run 41305484232, manual dispatch with default inputs, so the
   pair-diff notes): the four pairs the monthly check found updated — fra-cat 116 → 117,
