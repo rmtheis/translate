@@ -40,7 +40,7 @@ struct AboutSheet: View {
                             .multilineTextAlignment(.center)
                         Text(versionLabel)
                             .font(.body)
-                        Text("\u{00A9}2026 Qvyshift LLC")
+                        Text("\u{00A9}2027 Qvyshift LLC")
                             .font(.body)
                             .foregroundStyle(.secondary)
                         Link(destination: URL(string: "https://github.com/rmtheis/translate")!) {

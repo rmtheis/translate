@@ -30,7 +30,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
         android:gravity="center_horizontal"
-        android:text="\u00A9 2026 Qvyshift LLC"
+        android:text="\u00A9 2027 Qvyshift LLC"
         android:textAppearance="?attr/textAppearanceBody2" />
 
     <TextView
