@@ -232,10 +232,13 @@ public class TranslatorActivity extends AppCompatActivity {
     App.prefs.edit().putString(App.PREF_lastModeTitle, currentModeTitle).commit();
     languagePairDropdown.setText(currentModeTitle, false);
 
-    CharSequence oldInput = inputEditText.getText();
+    // Trade the texts only if there is a translation. Before that, what was typed stays put.
     CharSequence oldOutput = outputTextView.getText();
-    inputEditText.setText(oldOutput);
-    outputTextView.setText(oldInput);
+    if (translationTask == null && oldOutput.length() > 0) {
+      CharSequence oldInput = inputEditText.getText();
+      inputEditText.setText(oldOutput);
+      outputTextView.setText(oldInput);
+    }
 
     updateLanguageHints();
   }

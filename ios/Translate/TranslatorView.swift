@@ -323,7 +323,8 @@ struct TranslatorView: View {
             return
         }
         directionRaw = (direction == .forward) ? "backward" : "forward"
-        (input, output) = (output, input)
+        // Trade the texts only if there is a translation. Before that, what was typed stays put.
+        if !output.isEmpty { (input, output) = (output, input) }
     }
 
     /// In screenshot mode: pre-populate the pair, direction, and input,
