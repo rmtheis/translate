@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Traduci</string>
     <string name="translating">Traducennu…</string>
+    <string name="translation_error">Erruri di traduzzioni</string>
     <string name="copy">Cupia</string>
     <string name="paste">Ncodda</string>
     <string name="swap_languages">Scancia li lingui</string>

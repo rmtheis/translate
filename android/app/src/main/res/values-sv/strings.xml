@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Översätt</string>
     <string name="translating">Översätter…</string>
+    <string name="translation_error">Översättningsfel</string>
     <string name="copy">Kopiera</string>
     <string name="paste">Klistra in</string>
     <string name="swap_languages">Byt språk</string>

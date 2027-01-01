@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Terjemahkan</string>
     <string name="translating">Menerjemahkan…</string>
+    <string name="translation_error">Kesalahan terjemahan</string>
     <string name="copy">Salin</string>
     <string name="paste">Tempel</string>
     <string name="swap_languages">Tukar bahasa</string>

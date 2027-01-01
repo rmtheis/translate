@@ -294,7 +294,7 @@ public class TranslatorActivity extends AppCompatActivity {
       translationTask.modeFile = modeFile;
       translationTask.pairBaseDir = pairBaseDir;
       translationTask.displayMarks = App.prefs.getBoolean(App.PREF_displayMark, true);
-      outputTextView.setText("Preparing...");
+      outputTextView.setText(R.string.translating);
       translationTask.execute(inputEditText.getText().toString());
     } catch (Exception e) {
       e.printStackTrace();
@@ -329,14 +329,18 @@ public class TranslatorActivity extends AppCompatActivity {
         return output;
       } catch (Throwable e) {
         Log.e(TAG, "translate failed for mode=" + modeFile, e);
-        return "error: " + e;
+        return null;
       }
     }
 
+    /** @param output the translation, or null if it failed */
     @Override
     protected void onPostExecute(String output) {
       activity.translationTask = null;
       activity.outputTextView.setText(output);
+      if (output == null) {
+        Toast.makeText(activity, R.string.translation_error, Toast.LENGTH_LONG).show();
+      }
       activity.updateUi();
     }
   }

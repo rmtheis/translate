@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Vertaal</string>
     <string name="translating">Vertaal tans…</string>
+    <string name="translation_error">Vertaalfout</string>
     <string name="copy">Kopieer</string>
     <string name="paste">Plak</string>
     <string name="swap_languages">Ruil tale om</string>

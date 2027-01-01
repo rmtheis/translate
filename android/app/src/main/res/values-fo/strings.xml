@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Týð</string>
     <string name="translating">Týðir…</string>
+    <string name="translation_error">Týðingarfeilur</string>
     <string name="copy">Avrita</string>
     <string name="paste">Líma inn</string>
     <string name="swap_languages">Skift mál</string>

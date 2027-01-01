@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Itzuli</string>
     <string name="translating">Itzultzen…</string>
+    <string name="translation_error">Itzulpen errorea</string>
     <string name="copy">Kopiatu</string>
     <string name="paste">Itsatsi</string>
     <string name="swap_languages">Trukatu hizkuntzak</string>

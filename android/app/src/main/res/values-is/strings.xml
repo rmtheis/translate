@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Þýða</string>
     <string name="translating">Þýði…</string>
+    <string name="translation_error">Villa við þýðingu</string>
     <string name="copy">Afrita</string>
     <string name="paste">Líma</string>
     <string name="swap_languages">Skipta um tungumál</string>

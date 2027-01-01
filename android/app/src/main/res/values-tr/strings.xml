@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Çevir</string>
     <string name="translating">Çevriliyor…</string>
+    <string name="translation_error">Çeviri hatası</string>
     <string name="copy">Kopyala</string>
     <string name="paste">Yapıştır</string>
     <string name="swap_languages">Dilleri değiştir</string>

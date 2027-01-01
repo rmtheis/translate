@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Přeložit</string>
     <string name="translating">Překládání…</string>
+    <string name="translation_error">Chyba překladu</string>
     <string name="copy">Kopírovat</string>
     <string name="paste">Vložit</string>
     <string name="swap_languages">Prohodit jazyky</string>

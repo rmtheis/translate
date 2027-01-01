@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Cyfieithu</string>
     <string name="translating">Yn cyfieithu…</string>
+    <string name="translation_error">Gwall cyfieithu</string>
     <string name="copy">Copïo</string>
     <string name="paste">Gludo</string>
     <string name="swap_languages">Cyfnewid ieithoedd</string>

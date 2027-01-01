@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Traduċi</string>
     <string name="translating">Qed jiġi tradott…</string>
+    <string name="translation_error">Żball fit-traduzzjoni</string>
     <string name="copy">Ikkupja</string>
     <string name="paste">Waħħal</string>
     <string name="swap_languages">Aqleb il-lingwi</string>

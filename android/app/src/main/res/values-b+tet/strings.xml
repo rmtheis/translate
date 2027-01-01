@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tradús</string>
     <string name="translating">Tradús hela…</string>
+    <string name="translation_error">Erru iha tradusaun</string>
     <string name="copy">Kopia</string>
     <string name="paste">Tau</string>
     <string name="swap_languages">Troka lian sira</string>

@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Przetlōmacz</string>
     <string name="translating">Tlōmaczynie…</string>
+    <string name="translation_error">Feler przekłŏdaniŏ</string>
     <string name="copy">Kopiyrować</string>
     <string name="paste">Wraź</string>
     <string name="swap_languages">Przemiyń jynzyki</string>

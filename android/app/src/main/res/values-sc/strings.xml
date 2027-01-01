@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tradue</string>
     <string name="translating">Traduende…</string>
+    <string name="translation_error">Errore de tradutzione</string>
     <string name="copy">Còpia</string>
     <string name="paste">Incolla</string>
     <string name="swap_languages">Iscàmbia sas limbas</string>

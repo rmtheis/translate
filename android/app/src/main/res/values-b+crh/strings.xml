@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tercime et</string>
     <string name="translating">Tercime etile…</string>
+    <string name="translation_error">Tercime hatası</string>
     <string name="copy">Kopiyala</string>
     <string name="paste">Yapıştır</string>
     <string name="swap_languages">Tillerni deñiştir</string>

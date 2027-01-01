@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Перакласці</string>
     <string name="translating">Перакладаецца…</string>
+    <string name="translation_error">Памылка перакладу</string>
     <string name="copy">Капіяваць</string>
     <string name="paste">Уставіць</string>
     <string name="swap_languages">Памяняць мовы месцамі</string>

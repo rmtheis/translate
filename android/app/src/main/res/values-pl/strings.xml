@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tłumacz</string>
     <string name="translating">Tłumaczenie…</string>
+    <string name="translation_error">Błąd tłumaczenia</string>
     <string name="copy">Kopiuj</string>
     <string name="paste">Wklej</string>
     <string name="swap_languages">Zamień języki</string>

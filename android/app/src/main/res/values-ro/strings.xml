@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tradu</string>
     <string name="translating">Se traduce…</string>
+    <string name="translation_error">Eroare de traducere</string>
     <string name="copy">Copiază</string>
     <string name="paste">Lipește</string>
     <string name="swap_languages">Inversează limbile</string>

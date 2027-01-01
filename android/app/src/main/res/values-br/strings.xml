@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Treiñ</string>
     <string name="translating">O treiñ…</string>
+    <string name="translation_error">Fazi troidigezh</string>
     <string name="copy">Eilañ</string>
     <string name="paste">Pegañ</string>
     <string name="swap_languages">Eskemm ar yezhoù</string>

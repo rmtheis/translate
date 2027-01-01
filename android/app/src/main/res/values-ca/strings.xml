@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tradueix</string>
     <string name="translating">Traduint…</string>
+    <string name="translation_error">Error de traducció</string>
     <string name="copy">Copia</string>
     <string name="paste">Enganxa</string>
     <string name="swap_languages">Intercanvia els idiomes</string>

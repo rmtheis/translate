@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Jorgal</string>
     <string name="translating">Jorgaleamen…</string>
+    <string name="translation_error">Jorgalanmeattáhus</string>
     <string name="copy">Máŋge</string>
     <string name="paste">Liibme</string>
     <string name="swap_languages">Lonut gielaid</string>

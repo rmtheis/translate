@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Traduki</string>
     <string name="translating">Tradukante…</string>
+    <string name="translation_error">Eraro de traduko</string>
     <string name="copy">Kopii</string>
     <string name="paste">Alglui</string>
     <string name="swap_languages">Interŝanĝi lingvojn</string>

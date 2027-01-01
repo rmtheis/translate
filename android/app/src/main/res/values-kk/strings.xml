@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Аудару</string>
     <string name="translating">Аударылуда…</string>
+    <string name="translation_error">Аударма қатесі</string>
     <string name="copy">Көшіру</string>
     <string name="paste">Қою</string>
     <string name="swap_languages">Тілдерді ауыстыру</string>

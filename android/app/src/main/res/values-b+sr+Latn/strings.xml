@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Prevedi</string>
     <string name="translating">Prevođenje…</string>
+    <string name="translation_error">Greška pri prevođenju</string>
     <string name="copy">Kopiraj</string>
     <string name="paste">Zalijepi</string>
     <string name="swap_languages">Zamijeni jezike</string>

@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">अनुवाद करें</string>
     <string name="translating">अनुवाद हो रहा है…</string>
+    <string name="translation_error">अनुवाद त्रुटि</string>
     <string name="copy">कॉपी करें</string>
     <string name="paste">पेस्ट करें</string>
     <string name="swap_languages">भाषाएँ बदलें</string>

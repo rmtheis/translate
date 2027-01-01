@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Omsett</string>
     <string name="translating">Omset…</string>
+    <string name="translation_error">Omsetjingsfeil</string>
     <string name="copy">Kopier</string>
     <string name="paste">Lim inn</string>
     <string name="swap_languages">Byt om språk</string>

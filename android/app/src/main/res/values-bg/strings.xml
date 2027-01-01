@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Преведи</string>
     <string name="translating">Превеждане…</string>
+    <string name="translation_error">Грешка при превода</string>
     <string name="copy">Копиране</string>
     <string name="paste">Поставяне</string>
     <string name="swap_languages">Размяна на езиците</string>

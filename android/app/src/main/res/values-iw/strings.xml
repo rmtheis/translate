@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">תרגם</string>
     <string name="translating">מתרגם…</string>
+    <string name="translation_error">שגיאת תרגום</string>
     <string name="copy">העתק</string>
     <string name="paste">הדבק</string>
     <string name="swap_languages">החלף שפות</string>

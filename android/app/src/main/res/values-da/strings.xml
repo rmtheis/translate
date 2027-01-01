@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Oversæt</string>
     <string name="translating">Oversætter…</string>
+    <string name="translation_error">Oversættelsesfejl</string>
     <string name="copy">Kopiér</string>
     <string name="paste">Indsæt</string>
     <string name="swap_languages">Byt sprog</string>

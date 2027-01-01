@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Тәрҗемә итү</string>
     <string name="translating">Тәрҗемә ителә…</string>
+    <string name="translation_error">Тәрҗемә хатасы</string>
     <string name="copy">Күчереп алу</string>
     <string name="paste">Кую</string>
     <string name="swap_languages">Телләрне алыштыру</string>

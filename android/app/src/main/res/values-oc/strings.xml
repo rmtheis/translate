@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Tradusir</string>
     <string name="translating">Tradusiment en cors…</string>
+    <string name="translation_error">Error de traduccion</string>
     <string name="copy">Copiar</string>
     <string name="paste">Empegar</string>
     <string name="swap_languages">Permutar las lengas</string>

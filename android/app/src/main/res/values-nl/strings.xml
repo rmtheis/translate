@@ -17,6 +17,7 @@
     <!-- Primary actions -->
     <string name="translate">Vertalen</string>
     <string name="translating">Bezig met vertalen…</string>
+    <string name="translation_error">Vertaalfout</string>
     <string name="copy">Kopiëren</string>
     <string name="paste">Plakken</string>
     <string name="swap_languages">Talen omwisselen</string>
