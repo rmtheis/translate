@@ -228,6 +228,8 @@ struct TranslatorView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 8)
+                    // Every target language reads left to right, also when the app is in Arabic.
+                    .environment(\.layoutDirection, .leftToRight)
             }
         }
     }
