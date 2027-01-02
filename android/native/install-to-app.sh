@@ -69,6 +69,7 @@ cp "$CXX_SHARED" "$DST/libc++_shared.so"
 # -----------------------------------------------------------------------------
 TOOLS=(
   lt-proc
+  lt-merge
   apertium-tagger
   apertium-pretransfer
   apertium-posttransfer

@@ -45,6 +45,21 @@ Individual targets match `android/native/build.sh`:
 | `ios-arm64-sim`    | iphonesimulator   | arm64  | Apple Silicon Mac simulator        |
 | `ios-x86_64-sim`   | iphonesimulator   | x86_64 | Intel Mac / Rosetta simulator      |
 
+## Sources
+
+- **Cloned at HEAD** by `build.sh` (`clone_head`, which logs each commit): lttoolbox,
+  apertium, lex-tools, recursive, separable, anaphora, cg3, hfst, rapidjson, utfcpp.
+- **Fixed versions** (`unpack_pinned`): OpenFST, Boost, ICU, PCRE2, libxml2, listed with
+  their sha256 in `../../third_party/pinned.tsv`. `third_party/fetch.sh` uses a file
+  lying there (OpenFST is committed) or downloads it into `third_party/downloads/`.
+- After a build CI runs `scripts/source_archive.py natives`, which packs the clones as
+  committed upstream (without our patches: those are in `build.sh`) into `src-archive/`.
+  That directory shares the cache entry of the compiled output, so the published source
+  always belongs to the tools that shipped. A new clone in `build.sh` must be added to
+  `UPSTREAMS` there, or the run fails.
+- A released source archive has all the clones filled in, so `build.sh` runs without
+  network once the fixed-version files are in `third_party/`.
+
 ## Output layout
 
 - `build/<slice>/...` — per-component build dirs

@@ -259,7 +259,10 @@ def pristine(clone: Path, dest: Path):
     dest.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "GIT_INDEX_FILE": str(dest.parent / f".{dest.name}.index")}
     run("git", "-C", clone, "read-tree", "HEAD", env=env)
-    run("git", "-C", clone, "checkout-index", "-a", f"--prefix={dest.resolve()}/", env=env)
+    r = subprocess.run(["git", "-C", str(clone), "checkout-index", "-a", f"--prefix={dest.resolve()}/"], env=env)
+    if r.returncode:
+        die(f"could not write out {dest.name}; some upstreams have file names that differ only in case, "
+            "so on a Mac --out has to be on a case-sensitive disk image")
     os.unlink(env["GIT_INDEX_FILE"])
 
 
@@ -537,7 +540,10 @@ def cmd_assemble(a):
 # ---------------------------------------------------------------------------
 
 def gcloud(*args, ok=True):
-    r = subprocess.run(["gcloud", "storage", *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    # One plain upload per file: a composite upload needs to delete its parts, and
+    # the workflow's key may not delete anything but the version list.
+    env = {**os.environ, "CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED": "False"}
+    r = subprocess.run(["gcloud", "storage", *map(str, args)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if ok and r.returncode:
         die(f"gcloud storage {args[0]} failed: {r.stderr.strip()[-600:]}")
     return r

@@ -26,6 +26,21 @@ Full build:
 Individual targets: `utfcpp`, `pcre2`, `xml2`, `icu`, `lttoolbox`,
 `apertium`, `lex-tools`, `recursive`, `separable`, `cg3`.
 
+## Sources
+
+- **Cloned at HEAD** by `build.sh` (`clone_head`, which logs each commit): lttoolbox,
+  apertium, lex-tools, recursive, separable, anaphora, cg3, hfst, rapidjson, utfcpp.
+- **Fixed versions** (`unpack_pinned`): OpenFST, Boost, ICU, PCRE2, libxml2, listed with
+  their sha256 in `../../third_party/pinned.tsv`. `third_party/fetch.sh` uses a file
+  lying there (OpenFST is committed) or downloads it into `third_party/downloads/`.
+- After a build CI runs `scripts/source_archive.py natives`, which packs the clones as
+  committed upstream (without our patches: those are in `build.sh`) into `src-archive/`.
+  That directory shares the cache entry of the compiled output, so the published source
+  always belongs to the tools that shipped. A new clone in `build.sh` must be added to
+  `UPSTREAMS` there, or the run fails.
+- A released source archive has all the clones filled in, so `build.sh` runs without
+  network once the fixed-version files are in `third_party/`.
+
 ## Output layout
 
 - `build/arm64-v8a/...` — per-component build dirs
@@ -51,8 +66,8 @@ Individual targets: `utfcpp`, `pcre2`, `xml2`, `icu`, `lttoolbox`,
   header-only here, and the NDK toolchain pins `find_package` to
   `CMAKE_FIND_ROOT_PATH`, so a system libboost is never seen. `build_lttoolbox`
   vendors the Boost 1.86 headers into `deps/boost/` and passes
-  `Boost_INCLUDE_DIR`; cg3's `get-boost.sh` fetches 1.65.1 into
-  `cg3/include/boost/` and we pass `BOOST_ROOT=cg3/include`.
+  `Boost_INCLUDE_DIR`; for cg3 it unpacks 1.65.1 (the version of cg3's own
+  `get-boost.sh`) into `cg3/include/boost/` and passes `BOOST_ROOT=cg3/include`.
 - **cg3 needs RapidJSON**. We build `deps/rapidjson` (header-only) first
   and point `RapidJSON_DIR` at the installed cmake config.
 - **ICU versioning**: ICU ships `.so.76.1` libraries. Android's APK
