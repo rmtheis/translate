@@ -184,8 +184,8 @@ class AppStoreDescription(unittest.TestCase):
         self.assertEqual(anchor, "Language pairs:\n")
         current = "Preamble.\n\nLanguage pairs:\n\n27 pairs, 0 MB on demand\n\n• Old ↔ List"
         new = asc_desc.splice(current, anchor, block)
-        self.assertTrue(new.startswith("Preamble.\n\nLanguage pairs:\n"))
-        self.assertEqual(new, "Preamble.\n\nLanguage pairs:\n" + block)
+        self.assertEqual(new, f"Preamble.\n\n{i18n.SOURCE_LINE}\n\nLanguage pairs:\n" + block)
+        self.assertEqual(asc_desc.splice(new, anchor, block), new)  # the line goes in once
         self.assertNotIn("0 MB", new)
         self.assertIsNone(asc_desc.splice("No anchor here", anchor, block))
 
@@ -218,6 +218,26 @@ class AppStoreDescription(unittest.TestCase):
             names = NAMES[listing["locale"]]
             spanish = names["spa"][0].upper() + names["spa"][1:]
             self.assertIn(f"• {spanish} ", block, listing["locale"])
+
+
+class SourceLine(unittest.TestCase):
+    """The license and the address of the source, in every language's description."""
+
+    def test_every_description_has_it_once_right_before_the_pair_list(self):
+        for text, mark in ([(i18n.appstore_description(l, IOS_INVENTORY, NAMES, CATALOG), l["pairsHeading"] + "\n")
+                            for l in IOS_LISTINGS]
+                           + [(i18n.play_full_description(l, PLAY_INVENTORY, NAMES, CATALOG), i18n.PLAY_START)
+                              for l in PLAY_LISTINGS]):
+            self.assertEqual(text.count(i18n.SOURCE_URL), 1)
+            self.assertIn(f"\n\n{i18n.SOURCE_LINE}\n\n{mark}", text)
+            self.assertLessEqual(len(text), 4000)
+
+    def test_it_is_added_only_where_it_is_missing(self):
+        once = play_desc.splice(f"Preamble.\n\n{i18n.PLAY_START}\nold\n{i18n.PLAY_END}", "new")
+        self.assertEqual(play_desc.splice(once, "new"), once)
+
+    def test_it_is_language_neutral(self):
+        self.assertEqual(i18n.SOURCE_LINE, "GNU GPL v3: https://www.qvyshift.com/translate-source")
 
 
 class PlayDescription(unittest.TestCase):
@@ -255,12 +275,12 @@ class PlayDescription(unittest.TestCase):
     def test_missing_markers_append_for_default_language_only(self):
         self.assertIsNone(play_desc.splice("Preamble without markers.", "BLOCK"))
         appended = play_desc.splice("Preamble without markers.", "BLOCK", append=True)
-        self.assertEqual(appended, f"Preamble without markers.\n\n{i18n.PLAY_START}\nBLOCK\n{i18n.PLAY_END}")
+        self.assertEqual(appended, f"Preamble without markers.\n\n{i18n.SOURCE_LINE}\n\n{i18n.PLAY_START}\nBLOCK\n{i18n.PLAY_END}")
 
     def test_splice_replaces_only_between_the_markers(self):
         current = f"Keep me.\n\n{i18n.PLAY_START}\nold\n{i18n.PLAY_END}\n\nAnd me."
         self.assertEqual(play_desc.splice(current, "new"),
-                         f"Keep me.\n\n{i18n.PLAY_START}\nnew\n{i18n.PLAY_END}\n\nAnd me.")
+                         f"Keep me.\n\n{i18n.SOURCE_LINE}\n\n{i18n.PLAY_START}\nnew\n{i18n.PLAY_END}\n\nAnd me.")
 
 
 class Collation(unittest.TestCase):

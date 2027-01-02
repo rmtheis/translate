@@ -12,16 +12,16 @@ description lists "Català ↔ Espanyol", not the English names.
 Description layout, App Store (mirrors the en-US description, whose preamble
 lives in App Store Connect and whose anchor is "Language pairs:"):
 
-    <description>\n\n<pairsHeading>\n<appstore_pair_block()>
+    <description>\n\n<SOURCE_LINE>\n\n<pairsHeading>\n<appstore_pair_block()>
     where appstore_pair_block() = \n<pairsSummary>\n\n• A ↔ B\n• ...
 
 update-appstore-description.py keeps everything after "<pairsHeading>\n" fresh
-after a pair change; it never touches the preamble.
+after a pair change; it never touches the preamble, except to add SOURCE_LINE.
 
 Play (mirrors the en-US full description; the markers are what
 update-store-description.py splices between at every release):
 
-    <fullDescription>\n\n<!-- AUTO-GENERATED LANGUAGES START -->\n<play_pair_block()>\n<!-- AUTO-GENERATED LANGUAGES END -->
+    <fullDescription>\n\n<SOURCE_LINE>\n\n<!-- AUTO-GENERATED LANGUAGES START -->\n<play_pair_block()>\n<!-- AUTO-GENERATED LANGUAGES END -->
     where play_pair_block() = <pairsHeader>\n\n• A ↔ B\n• ...
 """
 from __future__ import annotations
@@ -38,6 +38,19 @@ from _pair_catalog import load as load_catalog  # noqa: E402
 NAMES_PATH = HERE / "language-names.json"
 PLAY_START = "<!-- AUTO-GENERATED LANGUAGES START -->"
 PLAY_END = "<!-- AUTO-GENERATED LANGUAGES END -->"
+# License and source address, the last paragraph before the pair list in every
+# language. Names and an address only, so it needs no translation.
+SOURCE_URL = "https://www.qvyshift.com/translate-source"
+SOURCE_LINE = f"GNU GPL v3: {SOURCE_URL}"
+
+
+def with_source_line(preamble: str) -> str:
+    """`preamble` without trailing space, ending in SOURCE_LINE unless the
+    address is already in it."""
+    text = preamble.rstrip()
+    if SOURCE_URL in text:
+        return text
+    return f"{text}\n\n{SOURCE_LINE}" if text else SOURCE_LINE
 
 
 def load_names() -> dict[str, dict[str, str]]:
@@ -153,7 +166,7 @@ def appstore_pair_block(listing: dict, inventory: list[dict], names, catalog=Non
 
 
 def appstore_description(listing: dict, inventory: list[dict], names, catalog=None) -> str:
-    return (f"{listing['description'].rstrip()}\n\n{listing['pairsHeading']}\n"
+    return (f"{with_source_line(listing['description'])}\n\n{listing['pairsHeading']}\n"
             + appstore_pair_block(listing, inventory, names, catalog))
 
 
@@ -167,7 +180,7 @@ def play_pair_block(listing: dict, inventory: list[dict], names, catalog=None) -
 
 def play_full_description(listing: dict, inventory: list[dict], names, catalog=None) -> str:
     block = play_pair_block(listing, inventory, names, catalog)
-    return f"{listing['fullDescription'].rstrip()}\n\n{PLAY_START}\n{block}\n{PLAY_END}"
+    return f"{with_source_line(listing['fullDescription'])}\n\n{PLAY_START}\n{block}\n{PLAY_END}"
 
 
 def load_listings(directory: pathlib.Path, key: str, required: bool = True) -> list[dict]:

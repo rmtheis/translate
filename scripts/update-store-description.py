@@ -20,7 +20,9 @@ PUT; then one commit for all of them. Which language gets what:
     is skipped with a warning: upload it with scripts/play_upload_listings.py
     first.
 
-Titles, short descriptions and the text before the markers are not touched.
+Titles, short descriptions and the text before the markers are not touched,
+except that the license and source address (_listing_i18n.SOURCE_LINE) is added
+before the markers where it is missing.
 
 Usage:
     ./scripts/update-store-description.py listing-languages.txt pair-inventory.json
@@ -53,7 +55,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _listing_i18n import (PLAY_END as END, PLAY_START as START,  # noqa: E402
                            inventory_mb, load_listings, load_names,
-                           play_full_description, play_pair_block)
+                           play_full_description, play_pair_block, with_source_line)
 from _pair_catalog import load as load_catalog  # noqa: E402
 
 PLAY_API = "https://androidpublisher.googleapis.com/androidpublisher/v3"
@@ -148,16 +150,17 @@ def block_for(lang: str, default_lang: str, default_block: str, by_lang: dict[st
 
 
 def splice(existing: str, block: str, append: bool = False) -> str | None:
-    """Replace the text between the markers with `block`. Without markers,
+    """Replace the text between the markers with `block`, and make sure the
+    license and source address stand before them. Without markers,
     append them (default language only, the original bootstrap) or return
     None so the caller skips the language."""
     if START in existing and END in existing:
         pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.DOTALL)
-        return pattern.sub(lambda _m: f"{START}\n{block}\n{END}", existing, count=1)
+        head, rest = pattern.sub(lambda _m: f"{START}\n{block}\n{END}", existing, count=1).split(START, 1)
+        return f"{with_source_line(head)}\n\n{START}{rest}"
     if not append:
         return None
-    sep = "\n\n" if existing.strip() else ""
-    return f"{existing.rstrip()}{sep}{START}\n{block}\n{END}"
+    return f"{with_source_line(existing)}\n\n{START}\n{block}\n{END}"
 
 
 def render(render_dir: Path, default_lang: str, default_block: str, listings: list[dict],

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Refresh the pair list in the App Store description of every localization of
-the editable app version, leaving the human-written preamble alone.
+the editable app version, leaving the human-written preamble alone (only the
+license and source address, _listing_i18n.SOURCE_LINE, is added where missing).
 
 Each description ends with an anchor line followed by a newline:
 
@@ -62,7 +63,8 @@ except ImportError:
 # prepend explicitly.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _listing_i18n import (appstore_description, appstore_pair_block,  # noqa: E402
-                           english_locale, inventory_mb, load_listings, load_names)
+                           english_locale, inventory_mb, load_listings, load_names,
+                           with_source_line)
 from _pair_catalog import load as load_catalog, pair_label  # noqa: E402
 
 ASC_BASE = "https://api.appstoreconnect.apple.com/v1"
@@ -181,12 +183,13 @@ def anchor_and_block(locale: str, by_locale: dict[str, dict], inventory: list[di
 
 
 def splice(description: str, anchor: str, block: str) -> str | None:
-    """Replace everything after the last `anchor` with `block`; None when
+    """Replace everything after the last `anchor` with `block`, and make sure
+    the license and source address stand before it; None when
     the description has no anchor to splice against."""
     idx = description.rfind(anchor)
     if idx < 0:
         return None
-    return description[: idx + len(anchor)] + block
+    return f"{with_source_line(description[:idx])}\n\n{anchor}{block}"
 
 
 def render(render_dir: pathlib.Path, listings: list[dict], inventory: list[dict],
