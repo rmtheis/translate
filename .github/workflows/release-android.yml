@@ -1,5 +1,10 @@
 name: Build and release (Android)
 
+# To try a change to this file, the natives or the app on the runner without
+# publishing, dispatch it with build_only checked, or dispatch it from any
+# branch other than master (which forces build-only): the deploy job is then
+# skipped. Same mechanism as release-ios.yml.
+
 on:
   workflow_dispatch:
     inputs:
@@ -11,11 +16,26 @@ on:
         description: Use the stock "behind-the-scenes" release notes instead of the pair-inventory diff
         type: boolean
         default: false
+      build_only:
+        description: "Build only: natives, tests and AAB, then stop (no Play upload, no listing change, no commit)"
+        type: boolean
+        default: false
   schedule:
     # Monthly on the 1st at 04:00 UTC
     - cron: '0 4 1 * *'
 
+# Only the deploy job may write to the repository (its bookkeeping commit);
+# it asks for that itself. Every other job gets a read-only token.
+permissions:
+  contents: read
+
 env:
+  # 'true' skips the deploy job (Play upload, store description, bookkeeping
+  # commit, donation product). Set by the build_only dispatch input, and forced
+  # for every run that is not on master, so a branch can prove a change on the
+  # runner but can never publish. Scheduled runs are on master with no inputs,
+  # so they publish.
+  BUILD_ONLY: ${{ inputs.build_only == true || github.ref != 'refs/heads/master' }}
   NDK_VERSION: 28.2.13676358
   BUNDLETOOL_VERSION: 1.18.3
   PACKAGE_NAME: com.qvyshift.translate
@@ -257,17 +277,29 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/app-release.aab
             pair-inventory.json
+          # A build-only AAB is never deployed; keep it just long enough to inspect.
+          retention-days: ${{ env.BUILD_ONLY == 'true' && 1 || 14 }}
+
+      # The deploy job is skipped by its `if:`, and its first step also refuses
+      # to run, so one mistaken condition cannot publish.
+      - name: "Build-only run: the deploy job is skipped"
+        if: env.BUILD_ONLY == 'true'
+        run: |
+          echo "::notice::Build-only run: the deploy job is skipped. Nothing is uploaded to Play or committed."
 
   deploy:
     name: Publish to Play production
     runs-on: ubuntu-latest
     needs: build
+    # Build-only runs skip this whole job: only a run on master without the
+    # build_only input gets here (same two conditions as BUILD_ONLY above).
+    if: github.ref == 'refs/heads/master' && inputs.build_only != true
     # Needed so the "snapshot pair inventory" step can push the .ci/ update back
     # to master. GITHUB_TOKEN defaults to read-only on PRs/dispatches.
     permissions:
       contents: write
     # Publishes on every run that reaches it — the monthly cron AND manual
-    # workflow_dispatch both deploy to the production track. The pair-change
+    # workflow_dispatch on master without build_only both deploy to the production track. The pair-change
     # gate below is the only thing that can still skip the actual Play upload
     # (when no pair changed since the last release).
     #
@@ -277,6 +309,20 @@ jobs:
     # its packages.json) walks it up to 100% and holds it if crash/ANR vitals
     # regress. Emergency stop: halt the release in Play Console.
     steps:
+      # Second, independent stop for build-only runs: this step reads the ref
+      # and the dispatch input from the runner's own environment and the raw
+      # event, not from the expressions used by the job's `if:`. If it fails,
+      # no later step runs.
+      - name: Refuse to publish from a build-only run
+        env:
+          BUILD_ONLY_EVENT_INPUT: ${{ github.event.inputs.build_only }}
+        run: |
+          if [ "$BUILD_ONLY" != "false" ] || [ "$GITHUB_REF" != "refs/heads/master" ] \
+             || [ "$BUILD_ONLY_EVENT_INPUT" = "true" ]; then
+            echo "::error::Refusing to publish: BUILD_ONLY=$BUILD_ONLY, ref=$GITHUB_REF, build_only input=$BUILD_ONLY_EVENT_INPUT. Only a run on master without build_only may deploy."
+            exit 1
+          fi
+
       - uses: actions/checkout@v5
 
       - uses: actions/download-artifact@v7
