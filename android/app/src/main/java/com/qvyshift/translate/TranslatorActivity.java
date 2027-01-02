@@ -378,7 +378,7 @@ public class TranslatorActivity extends AppCompatActivity {
 
     TextView basedOn = content.findViewById(R.id.basedOnText);
     basedOn.setText(Html.fromHtml(
-        "<a href=\"https://github.com/rmtheis/translate\">github.com/rmtheis/translate</a>"));
+        "GNU GPL v3<br><a href=\"https://www.qvyshift.com/translate-source\">qvyshift.com/translate-source</a>"));
     basedOn.setMovementMethod(LinkMovementMethod.getInstance());
 
     SwitchMaterial displayMarkSwitch = content.findViewById(R.id.displayMarkSwitch);

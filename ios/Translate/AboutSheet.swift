@@ -43,8 +43,11 @@ struct AboutSheet: View {
                         Text("\u{00A9}2027 Qvyshift LLC")
                             .font(.body)
                             .foregroundStyle(.secondary)
-                        Link(destination: URL(string: "https://github.com/rmtheis/translate")!) {
-                            Text("github.com/rmtheis/translate")
+                        // The source of every released version (GPLv3, section 6).
+                        Text(verbatim: "GNU GPL v3")
+                            .font(.body)
+                        Link(destination: URL(string: "https://www.qvyshift.com/translate-source")!) {
+                            Text(verbatim: "qvyshift.com/translate-source")
                                 .font(.body)
                         }
                     }
