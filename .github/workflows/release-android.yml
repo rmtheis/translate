@@ -57,14 +57,16 @@ jobs:
           # not on unrelated app-code commits. (Before the translate-native fold
           # this was the apertium-native repo's HEAD sha; post-fold the tree SHA
           # of the nested native/ dir is the direct equivalent.)
-          sha=$(git rev-parse HEAD:android/native)
+          sha=$(git rev-parse HEAD:android/native)-$(git rev-parse HEAD:third_party | cut -c1-12)
           echo "cache_key=natives-${{ matrix.abi }}-${sha}-ndk-${{ env.NDK_VERSION }}" >> $GITHUB_OUTPUT
 
       - name: Cache native build output
         id: cache
         uses: actions/cache@v5
         with:
-          path: android/native/out/${{ matrix.abi }}
+          path: |
+            android/native/out/${{ matrix.abi }}
+            android/native/src-archive/${{ matrix.abi }}
           key: ${{ steps.key.outputs.cache_key }}
 
       - if: steps.cache.outputs.cache-hit != 'true'
@@ -89,11 +91,29 @@ jobs:
         # and drops its agent connection ("runner lost communication").
         run: ABI=${{ matrix.abi }} MAX_JOBS=2 ./build.sh all
 
+      # The source of the cloned upstreams is packed right after the compile and
+      # shares the compiled tools' cache entry, so a cache hit brings back exactly
+      # what those tools were built from.
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Pack the source that was compiled
+        run: python3 scripts/source_archive.py natives --native android/native --label ${{ matrix.abi }} --out android/native/src-archive/${{ matrix.abi }}
+
+      - name: Check that the tools come with their source
+        run: python3 scripts/source_archive.py check android/native/src-archive/${{ matrix.abi }}
+
       - name: Upload native artifacts
         uses: actions/upload-artifact@v6
         with:
           name: natives-${{ matrix.abi }}
           path: android/native/out/${{ matrix.abi }}
+          retention-days: 7
+
+      # Also taken, with the tools above, for a sardu/ release (sardu/README.md).
+      - name: Upload the source of the native artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: natives-src-${{ matrix.abi }}
+          path: android/native/src-archive/${{ matrix.abi }}
           retention-days: 7
 
   pairs:
@@ -134,12 +154,13 @@ jobs:
 
       - name: Prep each pair (only if JAR missing)
         env:
+          GH_TOKEN: ${{ github.token }}
           PAIRS_DIR: ${{ github.workspace }}/pair-jars
         run: |
           mkdir -p pair-jars
           while read pair; do
             jar="pair-jars/apertium-${pair}.jar"
-            if [ -f "$jar" ]; then
+            if [ -f "$jar" ] && [ -f "pair-jars/apertium-${pair}.sources.json" ]; then
               echo "have $pair"
               continue
             fi
@@ -165,6 +186,10 @@ jobs:
     name: Build + test AAB
     runs-on: ubuntu-latest
     needs: [natives, pairs]
+    outputs:
+      # For the source archive, which carries the released version's numbers.
+      version_name: ${{ steps.bump.outputs.version_name }}
+      version_code: ${{ steps.bump.outputs.version_code }}
     steps:
       - uses: actions/checkout@v5
 
@@ -222,6 +247,7 @@ jobs:
         run: ./scripts/stage-pair-packs.sh pair-jars
 
       - name: Bump versionCode + versionName
+        id: bump
         run: |
           # versionCode: yyyymmddHH (hour granularity so multiple builds on the same
           # day don't collide with Play's "versionCode has already been used"
@@ -239,6 +265,8 @@ jobs:
           new_name="$maj.$min.$((pat + 1))"
           sed -i "s/android:versionName=\"[^\"]*\"/android:versionName=\"$new_name\"/" android/app/src/main/AndroidManifest.xml
           echo "Built versionCode=$ver versionName=$new_name"
+          echo "version_name=$new_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$ver" >> "$GITHUB_OUTPUT"
 
       - name: Decode upload keystore
         env:
@@ -287,10 +315,76 @@ jobs:
         run: |
           echo "::notice::Build-only run: the deploy job is skipped. Nothing is uploaded to Play or committed."
 
+  # END OF BUILD STEPS: scripts/source_archive.py puts everything above this line
+  # into the source archive. Keep the publishing jobs below it.
+
+  # The GPLv3 source of this version: one archive with the app code, the build
+  # steps above, every upstream at the commit that was compiled, and the
+  # dictionaries of every pair. In a publishing run it is stored in the public
+  # bucket and added to the list on https://www.qvyshift.com/translate-source
+  # BEFORE the store upload: the deploy job needs this job, so any failure here
+  # stops the release. A build-only run keeps it as a workflow artifact.
+  source:
+    name: Source archive
+    runs-on: ubuntu-latest
+    needs: [natives, pairs, build]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: natives-src-arm64-v8a
+          path: natives-src/arm64-v8a
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: natives-src-armeabi-v7a
+          path: natives-src/armeabi-v7a
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: pairs
+          path: .
+
+      - name: Pack the source of this version
+        run: |
+          python3 scripts/source_archive.py assemble android \
+            --version "${{ needs.build.outputs.version_name }}" --build "${{ needs.build.outputs.version_code }}" \
+            --natives natives-src/arm64-v8a natives-src/armeabi-v7a \
+            --pairs pair-jars/*.sources.json --inventory pair-inventory.json --out source-archive
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: source-archive
+          path: source-archive
+          compression-level: 0
+          retention-days: ${{ env.BUILD_ONLY == 'true' && 2 || 7 }}
+
+      # Same check as the deploy job: a run that won't publish a version must not
+      # list one.
+      - name: Gate on pair changes
+        id: gate
+        if: env.BUILD_ONLY == 'false'
+        env:
+          FORCE_PUBLISH: ${{ inputs.force_publish }}
+        run: |
+          cp .ci/prior-pair-inventory-android.json prior.json 2>/dev/null || echo '[]' > prior.json
+          python3 scripts/release-gate.py prior.json pair-inventory.json
+
+      - name: Publish the source (before the store upload)
+        if: env.BUILD_ONLY == 'false' && github.ref == 'refs/heads/master' && steps.gate.outputs.changed == 'true'
+        env:
+          SA_KEY: ${{ secrets.SOURCE_BUCKET_SA_KEY }}
+        run: |
+          (umask 077; printf '%s' "$SA_KEY" > "${RUNNER_TEMP:?}/source-bucket.json")
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/source-bucket.json" --quiet
+          rm -f "${RUNNER_TEMP:?}/source-bucket.json"
+          python3 scripts/source_archive.py publish source-archive
+
   deploy:
     name: Publish to Play production
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, source]
     # Build-only runs skip this whole job: only a run on master without the
     # build_only input gets here (same two conditions as BUILD_ONLY above).
     if: github.ref == 'refs/heads/master' && inputs.build_only != true
@@ -347,25 +441,7 @@ jobs:
         id: gate
         env:
           FORCE_PUBLISH: ${{ inputs.force_publish }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          prior = {e["pair"]: e for e in json.load(open("prior.json"))}
-          current = {e["pair"]: e for e in json.load(open("pair-inventory.json"))}
-          added   = sorted(set(current) - set(prior))
-          removed = sorted(set(prior) - set(current))
-          changed = sorted(p for p in current if p in prior
-                           and prior[p].get("sha256") != current[p].get("sha256"))
-          forced = os.environ.get("FORCE_PUBLISH") == "true"
-          any_change = bool(added or removed or changed) or forced
-          print(f"added={len(added)} removed={len(removed)} changed={len(changed)} forced={forced}")
-          if changed:
-              for p in changed:
-                  pv, cv = prior[p].get("version"), current[p].get("version")
-                  print(f"  {p}: {pv or '?'} -> {cv or '?'}")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"changed={'true' if any_change else 'false'}\n")
-          PY
+        run: python3 scripts/release-gate.py prior.json pair-inventory.json
 
       - name: Skip notice
         if: steps.gate.outputs.changed != 'true'

@@ -19,8 +19,9 @@ mkdir -p "$WORK" "$PAIRS_DIR"
 
 # Pull the Package block for this pair out of the Debian Packages index so we can
 # capture both the download URL and the upstream Version field in one hop.
-PKG_BLOCK=$(curl -sL "http://apertium.projectjj.com/apt/nightly/dists/bookworm/main/binary-amd64/Packages" \
-  | awk "/^Package: $PKG\$/,/^\$/")
+curl -fsSL --retry 3 -o "$WORK/Packages" \
+  "https://apertium.projectjj.com/apt/nightly/dists/bookworm/main/binary-amd64/Packages"
+PKG_BLOCK=$(awk "/^Package: $PKG\$/,/^\$/" "$WORK/Packages")
 URL_SUFFIX=$(echo "$PKG_BLOCK" | awk '/^Filename:/ {print $2}')
 VERSION=$(echo "$PKG_BLOCK" | awk '/^Version:/ {print $2}')
 
@@ -29,8 +30,16 @@ if [ -z "$URL_SUFFIX" ]; then
   exit 1
 fi
 
+# Which commits this package was built from: recorded now, because the package
+# index and build logs it is worked out from only describe the newest builds.
+# scripts/source_archive.py puts the source of these commits into the release's
+# source archive. GH_TOKEN, when set, is used for the GitHub API (60 calls an hour
+# without one; a pair takes about six).
+python3 "$SCRIPT_DIR/../../scripts/source_archive.py" resolve "$PKG" "$VERSION" \
+  "$WORK/sources.json" --index "$WORK/Packages"
+
 echo "fetching $URL_SUFFIX"
-curl -sSL -o "$WORK/pair.deb" "http://apertium.projectjj.com/apt/nightly/$URL_SUFFIX"
+curl -fsSL --retry 3 -o "$WORK/pair.deb" "https://apertium.projectjj.com/apt/nightly/$URL_SUFFIX"
 
 cd "$WORK"
 rm -rf usr control.tar.* data.tar.* debian-binary
@@ -62,6 +71,7 @@ find . -type f | LC_ALL=C sort | zip -qX "$OUT" -@
 # version alongside the content hash, so release-notes can show e.g.
 # "Catalan ↔ Italian (2.1.0~r1234 → 2.1.0~r1245)".
 echo -n "$VERSION" > "$PAIRS_DIR/$PKG.version"
+cp "$WORK/sources.json" "$PAIRS_DIR/$PKG.sources.json"
 
 # stat(1) takes different format flags on macOS vs. Linux; try each.
 size_bytes=$(stat -c %s "$OUT" 2>/dev/null || stat -f %z "$OUT")
