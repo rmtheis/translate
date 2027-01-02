@@ -577,8 +577,13 @@ Pull these verbatim, minimal adaptation:
   `../.github/workflows/release.yml`.
 - Jobs: `natives` (both xcframework slices) → `pairs` (prep-pair.sh
   unchanged, then `check-pair-tools.py --ios`) → `build` (Xcode archive)
-  → `deploy` (App Store Connect API upload).
-- `natives` is cached by the tree SHA of `ios/native/` plus the build
+  → `source` (packs and publishes the GPLv3 source of the version) →
+  `deploy` (App Store Connect API upload).
+- **Source of each release**: the same mechanism as Android's, described in
+  `../android/README.md` ("Source of each release"). `deploy` needs the
+  `source` job, so a version whose source could not be published is never
+  uploaded. The `source` job runs on Linux.
+- `natives` is cached by the tree SHAs of `ios/native/` and `third_party/` plus the build
   number of the Xcode that compiled it. Any change there (a wrapper,
   `build.sh`), a newer Xcode on the runner, or a cache that GitHub dropped
   after 7 days without use is a cache miss: `build.sh all` re-clones
@@ -638,8 +643,8 @@ Pull these verbatim, minimal adaptation:
 
       gh workflow run release-ios.yml --ref <branch> -f build_only=true
 
-  The run then ends after the `build` job ("Archive Translate.ipa"): natives,
-  pair JARs, signed archive and App Store export all run, and the `deploy` job
+  Natives, pair JARs, signed archive, App Store export and the source archive
+  (kept as the `source-archive` artifact, not published) all run, and the `deploy` job
   (upload, App Store version, release notes, description, review submission,
   bookkeeping commit) is skipped. A run from any branch other than `master`
   is build-only whether or not the input is set, so only `master` can
@@ -857,7 +862,13 @@ Pull these verbatim, minimal adaptation:
 
 ## Release log
 
-- **Unreleased** (2027-01-01, from the bug scan of all apps): a long
+- **Unreleased** (2027-01-02): the About screen and the store descriptions
+  name the GNU GPL v3 and qvyshift.com/translate-source instead of this repo,
+  and the release publishes its source there. The natives are rebuilt from
+  upstream HEAD (`ios/native/` changed).
+- **1.0.10** (build 202701020433; submitted to App Review 2027-01-02 by the
+  monthly run 53245589397): pair updates arg-cat, nno-nob, sme-nob, spa-arg.
+  From the 2027-01-01 bug scan of all apps: a long
   translation scrolls. It is selectable text in a `ScrollView` now; the
   disabled `TextEditor` before it did not scroll. It stays left-to-right when
   the app is in Arabic, Hebrew or Urdu, because every target language is.

@@ -16,7 +16,20 @@ monthly cron and on manual dispatch. Don't upload by hand.
   (`scripts/list-enabled-pairs.sh` → `android/native/prep-pair.sh` per pair →
   `scripts/pair-inventory.py`) → **build** (`install-natives-android.sh`,
   `check-pair-tools.py`, `stage-pair-packs.sh`, version bump,
-  `./gradlew :app:testDebugUnitTest`, then `./gradlew :app:bundleRelease`) → **deploy**.
+  `./gradlew :app:testDebugUnitTest`, then `./gradlew :app:bundleRelease`) → **source**
+  (packs and publishes the GPLv3 source, see "Source of each release") → **deploy**.
+- **Build-only runs** try a change to the workflow, the natives or the app on the runner
+  without publishing:
+
+  ```sh
+  gh workflow run release-android.yml -R rmtheis/translate --ref <branch> -f build_only=true
+  ```
+
+  The `deploy` job is skipped, and the source archive is kept as the `source-archive`
+  artifact instead of being published. Every run from a branch other than `master` is
+  build-only whether or not the input is set. Enforced by the `deploy` job's `if:`, its first
+  step ("Refuse to publish from a build-only run") and the workflow's read-only token, as in
+  `release-ios.yml`. Before 2027-01-02 there was no such option: any dispatch published.
 - The deploy job publishes only when a pair changed since `.ci/prior-pair-inventory-android.json`,
   unless the run was dispatched with `force_publish=true`. `stock_notes=true` swaps the
   pair-diff notes for the stock "Behind-the-scenes changes…" line. Either way the English
@@ -55,6 +68,38 @@ monthly cron and on manual dispatch. Don't upload by hand.
   requires minSdk 24, and with the check on, Play rejects every upload of this minSdk-21 app
   ("Play automatic protection requires a minimum SDK version of 24 or higher"; 1.0.13 still
   uploaded fine on 2026-10-07, when the floor was 21). Don't turn it back on while minSdk is 21.
+
+## Source of each release
+
+The apps are GPLv3, and the source of every version released from 2027-01 on is offered at
+<https://www.qvyshift.com/translate-source>; the About screens and the store descriptions
+carry that address. Everything is done by `scripts/source_archive.py`:
+
+- **What an archive holds**: this app's code and build scripts, the workflow's build steps
+  (everything above the `END OF BUILD STEPS` line of the workflow), all ten upstreams that
+  `native/build.sh` clones at the commit that was compiled, and for each pair the
+  dictionaries: the pair's repo at the commit in its package version plus the
+  single-language repos it was built from. `SOURCES.json` in it lists every commit. Files of
+  this repo go in by an allow list (`APP_FILES`), so a new build script must be added there.
+- **How a dictionary's commit is known** (noted per entry): the version installed according
+  to upstream's public build log; else the newest package, when that is older than the
+  pair's package; else the last commit before the pair's package was built (an inference,
+  used on 2027-01-02 for dan-nor, nno-nob, oci-cat and part of swe-nor: 9 of 52 links).
+  `native/prep-pair.sh` records it when it fetches a package (`<pkg>.sources.json` next to
+  the JAR), because upstream keeps only the newest log and index.
+- **Libraries of a fixed version** (`../third_party/pinned.tsv`) are stored once, under
+  `shared/` in the bucket, and only listed in the archive.
+- **Order**: the `source` job runs before `deploy`, which needs it. In a publishing run it
+  uploads the archive, adds the version to the list and reads both back from the public
+  address; any failure stops the release. `scripts/release-gate.py` decides in both jobs
+  whether there is anything to publish.
+- **Storage**: public bucket `gs://qvyshift-translate-source` (GCP project
+  `qvyshift-website`, us-central1). The workflow's key (secret `SOURCE_BUCKET_SA_KEY`,
+  service account `translate-source-writer`, copy in `~/.config/translate-source/`) can add
+  files but not replace or delete an archive, only the version list. **Never delete a
+  published archive.** An archive is about 265 MB.
+- On a Mac `assemble` needs a case-sensitive disk image as `--out`: two upstream file names
+  differ only in case.
 
 ## Toolchain
 
@@ -111,10 +156,9 @@ monthly cron and on manual dispatch. Don't upload by hand.
   each used by one direction; `hfst-proc` ships as the real `hfst-apertium-proc` binary
   (HFST installs `hfst-proc` as a symlink to it).
 - CI uses `scripts/install-natives-android.sh`; `android/native/install-to-app.sh` is
-  the older script for a local cross-compile. They drifted once already (the CI one
-  never shipped `hfst-proc`), and `install-to-app.sh` still lacks `lt-merge`. Fix that
-  with the next real `android/native/` change, not on its own: any edit under
-  `android/native/` changes the natives cache key, and the cache-miss rebuild (~1 h)
+  the older script for a local cross-compile. They drifted twice already (the CI one
+  never shipped `hfst-proc`, this one lacked `lt-merge` until 2027-01-02). Don't edit
+  anything under `android/native/` or `third_party/` without need: any edit there changes the natives cache key, and the cache-miss rebuild (~1 h)
   clones lttoolbox, apertium, cg3, HFST, ... at upstream HEAD, so every tool changes.
 
 ## Pair-data workarounds in `NativePipeline`
@@ -298,7 +342,10 @@ connected" 1 s after launch). The price and a real purchase are unverified until
 
 ## Release log
 
-- **Unreleased** (2027-01-01, from the bug scan of all apps):
+- **Unreleased** (2027-01-02): the About box and the store descriptions name the GNU GPL v3
+  and qvyshift.com/translate-source instead of this repo, and the release publishes its
+  source there. The natives are rebuilt from upstream HEAD (`android/native/` changed).
+  Also, from the 2027-01-01 bug scan of all apps:
   - While translating, the result box says "Translating…" in the app's language instead of
     "Preparing...", and a failure shows `translation_error` (new in all 53 string files, the
     iPhone app's translations of "Translation error") instead of a raw Java error.
@@ -444,7 +491,8 @@ connected" 1 s after launch). The price and a real purchase are unverified until
   names), each other language with the block `scripts/_listing_i18n.py` renders from the
   `pairsHeader` of `play/listings/<language>.json` and the CLDR names in
   `scripts/language-names.json` — and commits once. Titles, short descriptions and the
-  text before the markers are not touched; a language without a listing JSON or without
+  text before the markers are not touched, except that `SOURCE_LINE` ("GNU GPL v3:" and the
+  source address) is added before the markers where it is missing; a language without a listing JSON or without
   markers is skipped with a warning annotation, and the English block never goes into
   another language. `--dry-run` opens and deletes the edit instead of committing,
   `--render-dir DIR` writes the composed texts, `SA_JSON_FILE=<path>` stands in for

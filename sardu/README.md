@@ -12,7 +12,9 @@ escaping fix, see "How translation works" — is live on Google Play production 
 9.6.1, compileSdk/targetSdk 37, fragment/activity pins, no app-code change. Built and
 QA'd on 2026-10-06 (see "R8, resources and QA"); it goes to production at **5% staged**
 with the stock notes (see "Google Play"). **Published 2026-10-06** (production, `inProgress` at 5%); the play-rollout advancer walks it up (`com.qvyshift.sardu` is in its roster).
-Lives in the public `rmtheis/translate` repo as `sardu/`, deliberately separate from
+**v1.0.3 (versionCode 5)**, prepared 2027-01-02, not released: the About text names
+qvyshift.com/translate-source.
+Lives in the `rmtheis/translate` repo as `sardu/`, deliberately separate from
 `android/` so the monthly workflows in `.github/workflows/` (which only trigger on
 schedule / workflow_dispatch and only touch `android/`, `ios/`, `scripts/`) never see it.
 
@@ -35,6 +37,9 @@ sardu/
   scripts/install-natives-unstripped.sh  the populate step (same renames as
                                 ../scripts/install-natives-android.sh, no llvm-strip)
   app/src/main/res/values/phrases.xml   curated phrase shortcuts (see below)
+  scripts/release-natives.sh    fetches a CI run's native tools with their source and packs
+                                this version's source archive
+  pair-sources.json             commits the bundled pair data was built from
   scripts/verify-phrases.sh     re-runs every phrase through the real binaries on an
                                 emulator over adb; flags unknown-word markers
   scripts/device-apertium.sh    the 12-stage srd-ita / ita-srd pipeline as a shell
@@ -47,18 +52,16 @@ sardu/
 ## Native libs and debug symbols
 
 The app does not build Apertium itself; it takes the arm64-v8a / armeabi-v7a output of
-the monorepo's `release-android.yml` `natives` job (unstripped `bin/` + `lib/`):
+the monorepo's `release-android.yml` `natives` job (unstripped `bin/` + `lib/`) together with the source they were compiled from:
 
 ```sh
 RUN=$(gh run list -R rmtheis/translate --workflow release-android.yml --limit 1 --json databaseId -q '.[0].databaseId')
-gh run download $RUN -R rmtheis/translate -n natives-arm64-v8a   -D /tmp/natives/arm64-v8a
-gh run download $RUN -R rmtheis/translate -n natives-armeabi-v7a -D /tmp/natives/armeabi-v7a
-scripts/install-natives-unstripped.sh arm64-v8a   /tmp/natives/arm64-v8a
-scripts/install-natives-unstripped.sh armeabi-v7a /tmp/natives/armeabi-v7a
+scripts/release-natives.sh $RUN
 ```
 
-(Artifacts expire 7 days after the monthly run; `android/native/build.sh` is the
-fallback.) `app/build.gradle` sets `ndkVersion` and `release.ndk.debugSymbolLevel = 'FULL'`,
+It fills `jniLibs/` and packs this version's source archive into `build/source-archive/`
+(see "Source of each release"). Artifacts expire 7 days after the run; a build-only run of
+that workflow makes new ones. `app/build.gradle` sets `ndkVersion` and `release.ndk.debugSymbolLevel = 'FULL'`,
 so AGP strips the libs it packages and stores the symbols under
 `BUNDLE-METADATA/com.android.tools.build.debugsymbols/` in the AAB (~90 MB, not
 downloaded by users); Play Console then symbolicates native crashes/ANRs. Without a
@@ -185,14 +188,27 @@ Re-run the script after any pair update and prune anything that regresses.
 
 The bundled files are Apertium Debian nightly `1.3.0+g1147~376bdb52-1~sid1`
 (`../pair-jars/apertium-srd-ita.version`). To refresh: rebuild the jar with
-`../android/native/prep-pair.sh` (or take the newer jar from `../pair-jars/`), unzip it into `app/src/main/assets/pair/`, bump `versionCode` (that is
+`../android/native/prep-pair.sh` (or take the newer jar from `../pair-jars/`), unzip it into `app/src/main/assets/pair/`, copy the `.sources.json` next to the jar to `pair-sources.json`, bump `versionCode` (that is
 what triggers re-extraction on devices), and re-run `scripts/verify-phrases.sh`.
 
 ## Licensing
 
 Apertium core and the srd-ita data are GPL-2+; the shipped binaries include
-VISL CG-3 (GPL-3), so the app is **GPL-3**. Source must be public when it ships,
-and the About dialog names the repo (github.com/rmtheis/translate, `sardu/`).
+VISL CG-3 (GPL-3), so the app is **GPL-3**. The About dialog and the Play
+listing name <https://www.qvyshift.com/translate-source>, which offers each version's source.
+
+## Source of each release
+
+No CI here, so the release does by hand what `release-android.yml` does for the main app
+(`../android/README.md`, "Source of each release"):
+
+1. Commit everything, the version bump included.
+2. `scripts/release-natives.sh <run id>`: native tools and their source from one CI run, and
+   the archive in `build/source-archive/`.
+3. Build and test the AAB.
+4. `python3 ../scripts/source_archive.py publish build/source-archive`, **before** the Play
+   upload. It reads the archive back from the public address and fails if anything is off.
+5. Upload to Play ("Google Play" below).
 
 ## Google Play
 
@@ -218,7 +234,10 @@ and the About dialog names the repo (github.com/rmtheis/translate, `sardu/`).
 - Play "automatic protection" (installer check) was turned OFF at app creation:
   GPL app, sideloading must keep working.
 - Release notes: leave empty, or use the stock behind-the-scenes set (house rule).
-- Releasing an update: check every track's versionCodes first (never reuse one), bump
+- The first release after 1.0.2 also needs `/usr/local/bin/python3
+  scripts/update_listing_source.py --commit` (dry run without `--commit`): it puts the new
+  source address into both Play descriptions.
+- Releasing an update: publish its source first ("Source of each release"). Check every track's versionCodes first (never reuse one), bump
   `versionCode`/`versionName` in `app/build.gradle`, build the signed AAB (see "Not
   done / open" for the upload-key env vars), then
   `python3 scripts/upload_to_play.py --rollout 0.05 --release-notes-dir
