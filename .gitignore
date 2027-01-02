@@ -8,6 +8,8 @@
 # ---------------------------------------------------------------------------
 # Flat staging dir populated by <platform>/native/prep-pair.sh on dev/CI.
 pair-jars/
+# Pinned tarballs fetched by third_party/fetch.sh (OpenFST itself is committed).
+third_party/downloads/
 # Python bytecode from scripts/*.py
 __pycache__/
 
@@ -33,6 +35,8 @@ android/app/upload.keystore
 # ---------------------------------------------------------------------------
 android/native/build/
 android/native/out/
+# Source of the cloned upstreams, packed by scripts/source_archive.py
+android/native/src-archive/
 android/native/deps/
 # upstream sources (cloned at build time)
 android/native/apertium/
@@ -63,6 +67,7 @@ ios/**/.swiftpm/
 # ---------------------------------------------------------------------------
 ios/native/build/
 ios/native/out/
+ios/native/src-archive/
 ios/native/deps/
 ios/native/ApertiumCore.xcframework/
 # upstream sources (cloned at build time)

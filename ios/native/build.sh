@@ -110,6 +110,29 @@ fi
 
 banner() { echo; echo "========== $* =========="; }
 
+# unpack_pinned <name> <dir> [member]: unpack a library of third_party/pinned.tsv
+# (a fixed version, sha256-checked) into <dir>, without its top directory.
+unpack_pinned() {
+  local tarball
+  tarball="$("$SCRIPT_DIR/../../third_party/fetch.sh" "$1")"
+  rm -rf "$2.unpacking"
+  mkdir -p "$2.unpacking"
+  tar -xf "$tarball" -C "$2.unpacking" --strip-components=1 ${3:+"$3"}
+  mkdir -p "$(dirname "$2")"
+  rm -rf "$2"
+  mv "$2.unpacking" "$2"
+}
+
+# clone_head <dir> <url>: clone an upstream at its current HEAD unless <dir> is
+# already there, and log the commit. scripts/source_archive.py records the commits
+# after the build; the released source archives have these directories filled in.
+clone_head() {
+  [ -d "$1" ] || git clone --depth 1 "$2" "$1"
+  if [ -d "$1/.git" ]; then
+    echo "SOURCE $2 $(git -C "$1" rev-parse HEAD)"
+  fi
+}
+
 : "${JOBS:=$( (sysctl -n hw.ncpu 2>/dev/null || echo 2) )}"
 JOBS="${MAX_JOBS:-$JOBS}"
 
@@ -148,7 +171,7 @@ EOF
 build_utfcpp() {
   banner "utfcpp (header-only)"
   local src="$SCRIPT_DIR/deps/utfcpp"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/nemtrif/utfcpp.git "$src"
+  clone_head "$src" https://github.com/nemtrif/utfcpp.git
   mkdir -p "$BUILD/utfcpp"
   "$CMAKE" -S "$src" -B "$BUILD/utfcpp" "${CMAKE_COMMON[@]}" \
     -DUTF8_TESTS=OFF -DUTF8_SAMPLES=OFF
@@ -159,8 +182,7 @@ build_pcre2() {
   banner "pcre2"
   local src="$SCRIPT_DIR/deps/pcre2"
   if [ ! -d "$src" ]; then
-    curl -sL -o /tmp/pcre2.tar.bz2 "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.44/pcre2-10.44.tar.bz2"
-    mkdir -p "$src" && tar -xjf /tmp/pcre2.tar.bz2 -C "$src" --strip-components=1
+    unpack_pinned pcre2 "$src"
   fi
   mkdir -p "$BUILD/pcre2"
   "$CMAKE" -S "$src" -B "$BUILD/pcre2" "${CMAKE_COMMON[@]}" \
@@ -173,7 +195,7 @@ build_libxml2() {
   banner "libxml2"
   local src="$SCRIPT_DIR/deps/libxml2"
   if [ ! -d "$src" ]; then
-    git clone --depth 1 --branch v2.13.5 https://github.com/GNOME/libxml2.git "$src"
+    unpack_pinned libxml2 "$src"
   fi
   mkdir -p "$BUILD/libxml2"
   # HAVE_GETENTROPY=0: iOS libSystem has the symbol at link time (CMake's
@@ -191,10 +213,8 @@ build_libxml2() {
 build_icu() {
   banner "icu"
   local src="$SCRIPT_DIR/deps/icu"
-  local version="76-1"
   if [ ! -d "$src/source" ]; then
-    curl -sL -o /tmp/icu4c.tgz "https://github.com/unicode-org/icu/releases/download/release-${version}/icu4c-${version//-/_}-src.tgz"
-    mkdir -p "$src" && tar -xzf /tmp/icu4c.tgz -C "$src" --strip-components=1
+    unpack_pinned icu "$src"
   fi
 
   # Stage 1 — host build for pkgdata/genrb/etc. Reused across iOS slices.
@@ -248,7 +268,7 @@ build_icu() {
 build_lttoolbox() {
   banner "lttoolbox"
   local src="$SCRIPT_DIR/lttoolbox"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/lttoolbox.git "$src"
+  clone_head "$src" https://github.com/apertium/lttoolbox.git
   # Remove -flto from the CMakeLists's CHECK_CXX_COMPILER_FLAG loop:
   # LTO generates LLVM bitcode objects (magic 0xb17c0de) that libtool
   # can merge but xcodebuild -create-xcframework rejects as "unknown
@@ -279,12 +299,7 @@ PY
   local boost_inc="$SCRIPT_DIR/deps/boost"
   if [ ! -f "$boost_inc/boost/version.hpp" ]; then
     banner "boost 1.86.0 (headers only, for lttoolbox)"
-    curl -fsSL --retry 3 --retry-all-errors --max-redirs 10 -o /tmp/boost.tar.bz2 \
-      "https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.bz2"
-    mkdir -p "$boost_inc"
-    tar -jxf /tmp/boost.tar.bz2 -C /tmp boost_1_86_0/boost
-    mv /tmp/boost_1_86_0/boost "$boost_inc/"
-    rm -rf /tmp/boost_1_86_0 /tmp/boost.tar.bz2
+    unpack_pinned boost-1.86.0 "$boost_inc" boost_1_86_0/boost
   fi
   mkdir -p "$BUILD/lttoolbox"
   "$CMAKE" -S "$src" -B "$BUILD/lttoolbox" "${CMAKE_COMMON[@]}" \
@@ -414,7 +429,7 @@ EOF
 build_apertium() {
   banner "apertium (autotools)"
   local src="$SCRIPT_DIR/apertium"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium.git
   patch_close_on_throw "$src" apertium
   local host_tools
   host_tools="$(icu_host_tools_dir)"
@@ -455,7 +470,7 @@ _apertium_autotools_build() {
   local name="$1" repo="$2"
   banner "$name (autotools)"
   local src="$SCRIPT_DIR/$name"
-  [ -d "$src" ] || git clone --depth 1 "$repo" "$src"
+  clone_head "$src" "$repo"
   if [ ! -f "$src/configure" ]; then
     pushd "$src" >/dev/null
     autoreconf -fi
@@ -515,7 +530,7 @@ _repack_static() {
 
 build_recursive() {
   local src="$SCRIPT_DIR/apertium-recursive"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium-recursive.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium-recursive.git
   patch_close_on_throw "$src" apertium-recursive
   _apertium_autotools_build "apertium-recursive" \
     "https://github.com/apertium/apertium-recursive.git"
@@ -546,7 +561,7 @@ build_anaphora() {
 build_rapidjson() {
   banner "rapidjson (header-only, for cg3)"
   local src="$SCRIPT_DIR/deps/rapidjson"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/Tencent/rapidjson.git "$src"
+  clone_head "$src" https://github.com/Tencent/rapidjson.git
   mkdir -p "$BUILD/rapidjson"
   "$CMAKE" -S "$src" -B "$BUILD/rapidjson" "${CMAKE_COMMON[@]}" \
     -DRAPIDJSON_BUILD_DOC=OFF -DRAPIDJSON_BUILD_EXAMPLES=OFF \
@@ -557,18 +572,17 @@ build_rapidjson() {
 build_cg3() {
   banner "cg3 (GPLv3)"
   local src="$SCRIPT_DIR/cg3"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/GrammarSoft/cg3.git "$src"
+  clone_head "$src" https://github.com/GrammarSoft/cg3.git
   [ -f "$PREFIX/include/rapidjson/rapidjson.h" ] || build_rapidjson
   # cg3 doesn't vendor Boost; its get-boost.sh fetches 1.65.1, which
   # trips clang two-phase-lookup bugs in flat_tree<> under modern libc++.
   # Use 1.86.0 instead — idempotent if already present.
   if [ ! -f "$src/include/boost/version.hpp" ]; then
-    banner "cg3 — fetching Boost 1.86.0"
-    curl -sL --max-redirs 10 -o /tmp/boost.tar.bz2 \
-      "https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.bz2"
-    tar -jxf /tmp/boost.tar.bz2 -C /tmp boost_1_86_0/boost
-    mv /tmp/boost_1_86_0/boost "$src/include/"
-    rm -rf /tmp/boost_1_86_0 /tmp/boost.tar.bz2
+    banner "cg3 — Boost 1.86.0"
+    unpack_pinned boost-1.86.0 "$src/include/boost-pkg" boost_1_86_0/boost
+    rm -rf "$src/include/boost"
+    mv "$src/include/boost-pkg/boost" "$src/include/"
+    rm -rf "$src/include/boost-pkg"
   fi
   # iOS patches to the cg3 tree (idempotent — all skip on second run):
   #   - Top CMakeLists foreach std flag: pinned to c++17 (cg3's default
@@ -673,31 +687,8 @@ PY
 build_openfst() {
   banner "openfst (HFST backend)"
   local src="$SCRIPT_DIR/openfst"
-  local version="1.8.5"
   if [ ! -d "$src" ]; then
-    # Mirror-first: openfst.org 5xx/403's from GitHub Actions runners.
-    # rmtheis/translate (this repo) hosts a vendored tarball as a release
-    # asset; fall back to the upstream site if the mirror is unreachable.
-    # The mirror originally lived on rmtheis/translate-native, which was
-    # folded into this repo in April 2026 — update in lock-step with
-    # android/native/build.sh.
-    local urls=(
-      "https://github.com/rmtheis/translate/releases/download/vendor-openfst-${version}/openfst-${version}.tar.gz"
-      "https://www.openfst.org/twiki/pub/FST/FstDownload/openfst-${version}.tar.gz"
-    )
-    for url in "${urls[@]}"; do
-      if curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors \
-           -o /tmp/openfst.tar.gz "$url" \
-         && file /tmp/openfst.tar.gz | grep -q "gzip compressed"; then
-        echo "fetched openfst from $url"
-        break
-      fi
-      echo "fetch failed: $url"
-    done
-    file /tmp/openfst.tar.gz | grep -q "gzip compressed" \
-      || { echo "ERROR: could not fetch openfst-${version}"; exit 1; }
-    mkdir -p "$src"
-    tar -xzf /tmp/openfst.tar.gz -C "$src" --strip-components=1
+    unpack_pinned openfst "$src"
     # Patch configure.ac: the float-equality AC_RUN_IFELSE aborts under
     # cross-compile (can't execute iOS target binaries on the build host).
     # Supply a cross-compile fallback that assumes the check passes.
@@ -733,7 +724,7 @@ PY
 build_hfst() {
   banner "hfst"
   local src="$SCRIPT_DIR/hfst"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/hfst/hfst.git "$src"
+  clone_head "$src" https://github.com/hfst/hfst.git
   [ -f "$PREFIX/include/fst/fst.h" ] || build_openfst
   # HFST's HfstInputStream.h has the Tropical/Log forward-declaration
   # guards swapped: TropicalWeightInputStream is only declared under

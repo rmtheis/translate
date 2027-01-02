@@ -59,6 +59,29 @@ CMAKE_COMMON=(
 
 banner() { echo; echo "========== $* =========="; }
 
+# unpack_pinned <name> <dir> [member]: unpack a library of third_party/pinned.tsv
+# (a fixed version, sha256-checked) into <dir>, without its top directory.
+unpack_pinned() {
+  local tarball
+  tarball="$("$SCRIPT_DIR/../../third_party/fetch.sh" "$1")"
+  rm -rf "$2.unpacking"
+  mkdir -p "$2.unpacking"
+  tar -xf "$tarball" -C "$2.unpacking" --strip-components=1 ${3:+"$3"}
+  mkdir -p "$(dirname "$2")"
+  rm -rf "$2"
+  mv "$2.unpacking" "$2"
+}
+
+# clone_head <dir> <url>: clone an upstream at its current HEAD unless <dir> is
+# already there, and log the commit. scripts/source_archive.py records the commits
+# after the build; the released source archives have these directories filled in.
+clone_head() {
+  [ -d "$1" ] || git clone --depth 1 "$2" "$1"
+  if [ -d "$1/.git" ]; then
+    echo "SOURCE $2 $(git -C "$1" rev-parse HEAD)"
+  fi
+}
+
 # Cross-platform CPU count, capped so low-memory CI runners don't OOM linking ICU/boost/OpenFST.
 : "${JOBS:=$( (nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2) )}"
 JOBS="${MAX_JOBS:-$JOBS}"
@@ -70,7 +93,7 @@ JOBS="${MAX_JOBS:-$JOBS}"
 build_utfcpp() {
   banner "utfcpp (header-only)"
   local src="$SCRIPT_DIR/deps/utfcpp"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/nemtrif/utfcpp.git "$src"
+  clone_head "$src" https://github.com/nemtrif/utfcpp.git
   mkdir -p "$BUILD/utfcpp"
   "$CMAKE" -S "$src" -B "$BUILD/utfcpp" "${CMAKE_COMMON[@]}" \
     -DUTF8_TESTS=OFF -DUTF8_SAMPLES=OFF
@@ -81,8 +104,7 @@ build_pcre2() {
   banner "pcre2"
   local src="$SCRIPT_DIR/deps/pcre2"
   if [ ! -d "$src" ]; then
-    curl -sL -o /tmp/pcre2.tar.bz2 "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.44/pcre2-10.44.tar.bz2"
-    mkdir -p "$src" && tar -xjf /tmp/pcre2.tar.bz2 -C "$src" --strip-components=1
+    unpack_pinned pcre2 "$src"
   fi
   mkdir -p "$BUILD/pcre2"
   "$CMAKE" -S "$src" -B "$BUILD/pcre2" "${CMAKE_COMMON[@]}" \
@@ -95,7 +117,7 @@ build_libxml2() {
   banner "libxml2"
   local src="$SCRIPT_DIR/deps/libxml2"
   if [ ! -d "$src" ]; then
-    git clone --depth 1 --branch v2.13.5 https://github.com/GNOME/libxml2.git "$src"
+    unpack_pinned libxml2 "$src"
   fi
   mkdir -p "$BUILD/libxml2"
   "$CMAKE" -S "$src" -B "$BUILD/libxml2" "${CMAKE_COMMON[@]}" \
@@ -107,10 +129,8 @@ build_libxml2() {
 build_icu() {
   banner "icu"
   local src="$SCRIPT_DIR/deps/icu"
-  local version="76-1"
   if [ ! -d "$src/source" ]; then
-    curl -sL -o /tmp/icu4c.tgz "https://github.com/unicode-org/icu/releases/download/release-${version}/icu4c-${version//-/_}-src.tgz"
-    mkdir -p "$src" && tar -xzf /tmp/icu4c.tgz -C "$src" --strip-components=1
+    unpack_pinned icu "$src"
   fi
 
   # Stage 1 — host build to get pkgdata / genrb / genbrk codegen tools. The cross
@@ -157,7 +177,7 @@ build_icu() {
 build_lttoolbox() {
   banner "lttoolbox"
   local src="$SCRIPT_DIR/lttoolbox"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/lttoolbox.git "$src"
+  clone_head "$src" https://github.com/apertium/lttoolbox.git
   # lttoolbox >= v3.8.3 (apertium/lttoolbox@3e5dbff, 2026-05-07) hard-requires
   # Boost headers: find_package(Boost 1.58 REQUIRED) for <boost/endian/conversion.hpp>.
   # It's header-only, so vendor just the boost/ tree and hand cmake an explicit
@@ -167,12 +187,7 @@ build_lttoolbox() {
   local boost_inc="$SCRIPT_DIR/deps/boost"
   if [ ! -f "$boost_inc/boost/version.hpp" ]; then
     banner "boost 1.86.0 (headers only, for lttoolbox)"
-    curl -fsSL --retry 3 --retry-all-errors --max-redirs 10 -o /tmp/boost.tar.bz2 \
-      "https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.bz2"
-    mkdir -p "$boost_inc"
-    tar -jxf /tmp/boost.tar.bz2 -C /tmp boost_1_86_0/boost
-    mv /tmp/boost_1_86_0/boost "$boost_inc/"
-    rm -rf /tmp/boost_1_86_0 /tmp/boost.tar.bz2
+    unpack_pinned boost-1.86.0 "$boost_inc" boost_1_86_0/boost
   fi
   mkdir -p "$BUILD/lttoolbox"
   "$CMAKE" -S "$src" -B "$BUILD/lttoolbox" "${CMAKE_COMMON[@]}" \
@@ -185,7 +200,7 @@ build_lttoolbox() {
 build_apertium() {
   banner "apertium (autotools)"
   local src="$SCRIPT_DIR/apertium"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium.git
   if [ ! -f "$src/configure" ]; then
     pushd "$src" >/dev/null
     autoreconf -fi
@@ -212,7 +227,7 @@ build_apertium() {
 build_lex_tools() {
   banner "apertium-lex-tools (lrx-proc, lsx-proc)"
   local src="$SCRIPT_DIR/apertium-lex-tools"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium-lex-tools.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium-lex-tools.git
   if [ ! -f "$src/configure" ]; then
     pushd "$src" >/dev/null
     autoreconf -fi
@@ -236,7 +251,7 @@ build_lex_tools() {
 build_recursive() {
   banner "apertium-recursive (rtx-proc)"
   local src="$SCRIPT_DIR/apertium-recursive"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium-recursive.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium-recursive.git
   if [ ! -f "$src/configure" ]; then
     pushd "$src" >/dev/null
     autoreconf -fi
@@ -260,7 +275,7 @@ build_recursive() {
 build_anaphora() {
   banner "apertium-anaphora"
   local src="$SCRIPT_DIR/apertium-anaphora"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium-anaphora.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium-anaphora.git
   if [ ! -f "$src/configure" ]; then
     pushd "$src" >/dev/null
     autoreconf -fi
@@ -284,7 +299,7 @@ build_anaphora() {
 build_separable() {
   banner "apertium-separable (lsx-proc)"
   local src="$SCRIPT_DIR/apertium-separable"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/apertium/apertium-separable.git "$src"
+  clone_head "$src" https://github.com/apertium/apertium-separable.git
   if [ ! -f "$src/configure" ]; then
     pushd "$src" >/dev/null
     autoreconf -fi
@@ -308,7 +323,7 @@ build_separable() {
 build_rapidjson() {
   banner "rapidjson (header-only, for cg3)"
   local src="$SCRIPT_DIR/deps/rapidjson"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/Tencent/rapidjson.git "$src"
+  clone_head "$src" https://github.com/Tencent/rapidjson.git
   mkdir -p "$BUILD/rapidjson"
   "$CMAKE" -S "$src" -B "$BUILD/rapidjson" "${CMAKE_COMMON[@]}" \
     -DRAPIDJSON_BUILD_DOC=OFF -DRAPIDJSON_BUILD_EXAMPLES=OFF \
@@ -319,31 +334,8 @@ build_rapidjson() {
 build_openfst() {
   banner "openfst (HFST backend)"
   local src="$SCRIPT_DIR/openfst"
-  local version="1.8.5"
   if [ ! -d "$src" ]; then
-    # Our rmtheis/translate GitHub release is primary — openfst.org
-    # intermittently 5xx's on GitHub Actions runners (saw `gzip: stdin: not in
-    # gzip format` on 2026-04-21: curl -s masked an HTTP error page). Upstream
-    # is kept as a fallback so a clean laptop build still works if the mirror
-    # tag ever goes missing. (The mirror originally lived on translate-native;
-    # it moved here when the two repos were folded in April 2026.)
-    local urls=(
-      "https://github.com/rmtheis/translate/releases/download/vendor-openfst-${version}/openfst-${version}.tar.gz"
-      "https://www.openfst.org/twiki/pub/FST/FstDownload/openfst-${version}.tar.gz"
-    )
-    for url in "${urls[@]}"; do
-      if curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors \
-           -o /tmp/openfst.tar.gz "$url" \
-         && file /tmp/openfst.tar.gz | grep -q "gzip compressed"; then
-        echo "fetched openfst from $url"
-        break
-      fi
-      echo "fetch failed: $url"
-    done
-    file /tmp/openfst.tar.gz | grep -q "gzip compressed" \
-      || { echo "ERROR: could not fetch openfst-${version} from any mirror"; exit 1; }
-    mkdir -p "$src"
-    tar -xzf /tmp/openfst.tar.gz -C "$src" --strip-components=1
+    unpack_pinned openfst "$src"
     # Patch configure.ac: the float-equality check uses AC_RUN_IFELSE which aborts
     # under cross-compile because it can't execute target binaries. Supply a
     # cross-compile fallback that assumes the check passes on arm64.
@@ -378,7 +370,7 @@ PY
 build_hfst() {
   banner "hfst"
   local src="$SCRIPT_DIR/hfst"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/hfst/hfst.git "$src"
+  clone_head "$src" https://github.com/hfst/hfst.git
   [ -f "$PREFIX/include/fst/fst.h" ] || build_openfst
   # HFST's HfstInputStream.h has the Tropical/Log forward-declaration guards
   # swapped: TropicalWeightInputStream is declared only under HAVE_OPENFST_LOG,
@@ -437,13 +429,16 @@ PY
 build_cg3() {
   banner "cg3 (GPLv3)"
   local src="$SCRIPT_DIR/cg3"
-  [ -d "$src" ] || git clone --depth 1 https://github.com/GrammarSoft/cg3.git "$src"
+  clone_head "$src" https://github.com/GrammarSoft/cg3.git
   [ -f "$PREFIX/include/rapidjson/rapidjson.h" ] || build_rapidjson
-  # cg3 doesn't vendor boost; its get-boost.sh fetches 1.65.1 into include/boost/.
-  # CI starts from a clean clone, so run it if the headers aren't already there.
+  # cg3 doesn't vendor boost; its get-boost.sh would fetch 1.65.1 into
+  # include/boost/ with no check. Same version here, from the pinned tarball.
   if [ ! -f "$src/include/boost/version.hpp" ]; then
-    banner "cg3 — fetching vendored Boost 1.65.1"
-    (cd "$src" && sh ./get-boost.sh)
+    banner "cg3 — Boost 1.65.1"
+    unpack_pinned boost-1.65.1 "$src/include/boost-pkg" boost_1_65_1/boost
+    rm -rf "$src/include/boost"
+    mv "$src/include/boost-pkg/boost" "$src/include/"
+    rm -rf "$src/include/boost-pkg"
   fi
   mkdir -p "$BUILD/cg3"
   "$CMAKE" -S "$src" -B "$BUILD/cg3" "${CMAKE_COMMON[@]}" \
